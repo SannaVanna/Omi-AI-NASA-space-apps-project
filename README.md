@@ -14,6 +14,8 @@ them use the same analysis engine:
 
 You can also upload your own CSV time series on **Analyse a Dataset**.
 
+**Live:** https://omi-ai-production.up.railway.app
+
 ## Data
 
 | | |
@@ -58,6 +60,27 @@ levels: simple, detailed and research.
   analysis results and is told not to invent data. If Gemini fails, Omi falls back to the
   built-in explainer.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  User["Browser<br/>dashboard · text · voice · CSV upload"] --> Flask["Flask app<br/>routes/ blueprints"]
+  Flask --> Assistant["ai_service<br/>parse the question,<br/>ask follow-ups"]
+  Flask --> Engine
+  Assistant --> Engine["analysis_service<br/>one engine for every way in"]
+  Engine --> NASA["nasa_service<br/>fetch, parse, cache"]
+  NASA --> POWER["NASA POWER API<br/>MERRA-2"]
+  NASA -. "EARTHDATA_TOKEN" .-> IMERG["GPM IMERG<br/>via Giovanni"]
+  NASA --> Cache[("data/processed/<br/>cached series")]
+  Engine --> Stats["processing/<br/>cleaning, regression,<br/>Sen's slope, Mann-Kendall"]
+  Engine --> Explain["explain.py<br/>grounded explanation"]
+  Assistant -. "GOOGLE_API_KEY" .-> Gemini["Gemini<br/>sees only the computed results"]
+```
+
+Every answer, whether from the dashboard, the chat or the voice assistant, comes from the same
+analysis engine, so the numbers never differ between them. The language model only words results
+that were already calculated.
+
 ## Run it locally
 
 Requires Python 3.10+.
@@ -91,7 +114,7 @@ NASA POWER (a few seconds), and after that it is instant.
 pytest
 ```
 
-The tests mock NASA POWER, so they run offline.
+The tests mock NASA POWER, so they run offline (97 tests).
 
 ## API
 
